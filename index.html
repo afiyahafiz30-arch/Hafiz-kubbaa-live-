@@ -1,12 +1,10 @@
 <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 <script>
   let hls;
-
   function quickTest(link) {
     document.getElementById('url').value = link;
     playStream();
   }
-
   function resetPlayer(v) {
     if (hls) {
       hls.destroy();
@@ -16,7 +14,6 @@
     v.removeAttribute('src');
     v.load();
   }
-
   function playStream() {
     const url = document.getElementById('url').value.trim();
     const v = document.getElementById('v');
@@ -26,9 +23,7 @@
       msg.textContent = "Mee liinkii guutuu (https://...) galchi.";
       return;
     }
-
     resetPlayer(v);
-
     const cleanUrl = url.split('?')[0].toLowerCase();
     const isMp4OrWebm = cleanUrl.endsWith('.mp4') || cleanUrl.endsWith('.webm');
     const isHls = cleanUrl.endsWith('.m3u8') || url.toLowerCase().includes('.m3u8');
@@ -40,7 +35,6 @@
         .catch(() => { msg.textContent = "MP4 banuu hin dandeenye (liinkii ykn CORS ilaali)."; });
       return;
     }
-
     if (isHls && typeof Hls !== 'undefined' && Hls.isSupported()) {
       hls = new Hls({ enableWorker: true });
       hls.loadSource(url);
@@ -51,7 +45,6 @@
           .then(() => { msg.textContent = "Tamsaasi jalqabeera."; })
           .catch(() => { msg.textContent = "Play cuqaasii jalqabsiisi."; });
       });
-
       hls.on(Hls.Events.ERROR, (event, data) => {
         if (data.fatal) {
           msg.textContent = "Stream banuu hin dandeenye (CORS ykn liinkii ilaali).";
@@ -60,7 +53,6 @@
       });
       return;
     }
-
     if (v.canPlayType('application/vnd.apple.mpegurl')) {
       v.src = url;
       v.play()
