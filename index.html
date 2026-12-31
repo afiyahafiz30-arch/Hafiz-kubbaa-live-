@@ -1,80 +1,73 @@
-<div class="wrap">
-    <div class="top">
-      <h3 style="margin:0">Hafiz Kubbaa Live</h3>
-      <span class="badge">LIVE</span>
-    </div>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script>
+  let hls;
 
-    <video id="v" controls playsinline></video>
+  function quickTest(link) {
+    document.getElementById('url').value = link;
+    playStream();
+  }
 
-    <div class="row">
-      <input id="url" placeholder="https://...stream.m3u8 ykn .mp4" />
-      <button onclick="playStream()">Play</button>
-    </div>
+  function resetPlayer(v) {
+    if (hls) {
+      hls.destroy();
+      hls = null;
+    }
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+  }
 
-    <div class="tests">
-      <button class="test-btn" onclick="quickTest('https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8')">▶ Test HLS (.m3u8)</button>
-      <button class="test-btn" onclick="quickTest('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4')">▶ Test MP4</button>
-    </div>
+  function playStream() {
+    const url = document.getElementById('url').value.trim();
+    const v = document.getElementById('v');
+    const msg = document.getElementById('msg');
 
-    <div id="msg" class="msg">Liinkii .m3u8 ykn .mp4 galchii Play cuqaasi, ykn qabxii Test tuqi.</div>
-  </div>
-
-  <script>
-    let hls;
-
-    function quickTest(link) {
-      document.getElementById('url').value = link;
-      playStream();
+    if (!url || !/^https?:\/\//i.test(url)) {
+      msg.textContent = "Mee liinkii guutuu (https://...) galchi.";
+      return;
     }
 
-    function playStream() {
-      const url = document.getElementById('url').value.trim();
-      const v = document.getElementById('v');
-      const msg = document.getElementById('msg');
+    resetPlayer(v);
 
-      if (!url || !url.startsWith('http')) {
-        msg.textContent = "Mee liinkii guutuu (https://...) galchi.";
-        return;
-      }
+    const cleanUrl = url.split('?')[0].toLowerCase();
+    const isMp4OrWebm = cleanUrl.endsWith('.mp4') || cleanUrl.endsWith('.webm');
+    const isHls = cleanUrl.endsWith('.m3u8') || url.toLowerCase().includes('.m3u8');
 
-      if (hls) {
-        hls.destroy();
-        hls = null;
-      }
-
-      // Yoo MP4 ykn WebM ta'e kallattiin taphachiisi
-      if (url.includes('.mp4') || url.includes('.webm')) {
-        v.src = url;
-        v.play().then(() => {
-          msg.textContent = "Viidiyoon MP4 jalqabeera.";
-        }).catch(() => {
-          msg.textContent = "MP4 banuu hin dandeenye.";
-        });
-        return;
-      }
-
-      // Yoo HLS (.m3u8) ta'e
-      if (Hls.isSupported()) {
-        hls = new Hls();
-        hls.loadSource(url);
-        hls.attachMedia(v);
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          msg.textContent = "Tamsaasi jalqabeera.";
-          v.play();
-        });
-        hls.on(Hls.Events.ERROR, (event, data) => {
-          if (data.fatal) {
-            msg.textContent = "Stream banuu hin dandeenye (CORS ykn liinkii ilaali).";
-          }
-        });
-      } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
-        v.src = url;
-        v.play();
-        msg.textContent = "Tamsaasi jalqabeera.";
-      } else {
-        msg.textContent = "Biraawzarri kun HLS hin deeggaru.";
-      }
+    if (isMp4OrWebm) {
+      v.src = url;
+      v.play()
+        .then(() => { msg.textContent = "Viidiyoon MP4 jalqabeera."; })
+        .catch(() => { msg.textContent = "MP4 banuu hin dandeenye (liinkii ykn CORS ilaali)."; });
+      return;
     }
-  </script>
-</body>
-</html>
+
+    if (isHls && typeof Hls !== 'undefined' && Hls.isSupported()) {
+      hls = new Hls({ enableWorker: true });
+      hls.loadSource(url);
+      hls.attachMedia(v);
+
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        v.play()
+          .then(() => { msg.textContent = "Tamsaasi jalqabeera."; })
+          .catch(() => { msg.textContent = "Play cuqaasii jalqabsiisi."; });
+      });
+
+      hls.on(Hls.Events.ERROR, (event, data) => {
+        if (data.fatal) {
+          msg.textContent = "Stream banuu hin dandeenye (CORS ykn liinkii ilaali).";
+          resetPlayer(v);
+        }
+      });
+      return;
+    }
+
+    if (v.canPlayType('application/vnd.apple.mpegurl')) {
+      v.src = url;
+      v.play()
+        .then(() => { msg.textContent = "Tamsaasi jalqabeera."; })
+        .catch(() => { msg.textContent = "Tamsaasa banuu hin dandeenye."; });
+    } else {
+      msg.textContent = "Biraawzarri kun HLS hin deeggaru.";
+    }
+  }
+</script>
