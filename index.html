@@ -1,44 +1,60 @@
-<!doctype html>
-<html lang="om">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Hafiz Kubbaa Live</title>
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-  <style>
-    body{margin:0;background:#0b0f17;color:#fff;font-family:system-ui,sans-serif}
-    .wrap{max-width:520px;margin:0 auto;padding:16px}
-    .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-    .badge{background:#ef4444;color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px}
-    video{width:100%;border-radius:12px;background:#000;aspect-ratio:16/9}
-    .row{display:flex;gap:8px;margin-top:12px}
-    input{flex:1;padding:10px;border-radius:8px;border:1px solid #2b3548;background:#131a26;color:#fff}
-    button{padding:10px 14px;border-radius:8px;border:0;background:#22c55e;color:#06110a;font-weight:700}
-    .msg{margin-top:10px;font-size:13px;color:#94a3b8}
-  </style>
-</head>
-<body>
   <div class="wrap">
     <div class="top">
       <h3 style="margin:0">Hafiz Kubbaa Live</h3>
       <span class="badge">LIVE</span>
     </div>
+
     <video id="v" controls playsinline></video>
+
     <div class="row">
-      <input id="url" placeholder="https://...stream.m3u8" />
+      <input id="url" placeholder="https://...stream.m3u8 ykn .mp4" />
       <button onclick="playStream()">Play</button>
     </div>
-    <div id="msg" class="msg">Liinkii .m3u8 galchii Play cuqaasi.</div>
+
+    <div class="tests">
+      <button class="test-btn" onclick="quickTest('https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8')">▶ Test HLS (.m3u8)</button>
+      <button class="test-btn" onclick="quickTest('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4')">▶ Test MP4</button>
+    </div>
+
+    <div id="msg" class="msg">Liinkii .m3u8 ykn .mp4 galchii Play cuqaasi, ykn qabxii Test tuqi.</div>
   </div>
+
   <script>
     let hls;
-    function playStream(){
-    const url = document.getElementById('url').value.replace(/\s+/g, '');
+
+    function quickTest(link) {
+      document.getElementById('url').value = link;
+      playStream();
+    }
+
+    function playStream() {
+      const url = document.getElementById('url').value.trim();
       const v = document.getElementById('v');
       const msg = document.getElementById('msg');
-      if(!url){ msg.textContent = "Mee liinkii .m3u8 galchi."; return; }
-      if(hls){ hls.destroy(); }
-      if(Hls.isSupported()){
+
+      if (!url || !url.startsWith('http')) {
+        msg.textContent = "Mee liinkii guutuu (https://...) galchi.";
+        return;
+      }
+
+      if (hls) {
+        hls.destroy();
+        hls = null;
+      }
+
+      // Yoo MP4 ykn WebM ta'e kallattiin taphachiisi
+      if (url.includes('.mp4') || url.includes('.webm')) {
+        v.src = url;
+        v.play().then(() => {
+          msg.textContent = "Viidiyoon MP4 jalqabeera.";
+        }).catch(() => {
+          msg.textContent = "MP4 banuu hin dandeenye.";
+        });
+        return;
+      }
+
+      // Yoo HLS (.m3u8) ta'e
+      if (Hls.isSupported()) {
         hls = new Hls();
         hls.loadSource(url);
         hls.attachMedia(v);
@@ -46,15 +62,17 @@
           msg.textContent = "Tamsaasi jalqabeera.";
           v.play();
         });
-        hls.on(Hls.Events.ERROR, () => {
-          msg.textContent = "Stream banuu hin dandeenye (CORS ykn liinkii ilaali).";
+        hls.on(Hls.Events.ERROR, (event, data) => {
+          if (data.fatal) {
+            msg.textContent = "Stream banuu hin dandeenye (CORS ykn liinkii ilaali).";
+          }
         });
-      } else if(v.canPlayType('application/vnd.apple.mpegurl')){
+      } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
         v.src = url;
         v.play();
         msg.textContent = "Tamsaasi jalqabeera.";
       } else {
-        msg.textContent = "Birawuzarri kun HLS hin deeggaru.";
+        msg.textContent = "Biraawzarri kun HLS hin deeggaru.";
       }
     }
   </script>
